@@ -1,50 +1,80 @@
 package com.example.proyectoprueba
 
+
+
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.proyectoprueba.data.UserPreferences
+import com.example.proyectoprueba.viewmodel.ReviewViewModel
+import com.example.proyectoprueba.viewmodel.ReviewViewModelFactory
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.proyectoprueba.ui.theme.ProyectoPruebaTheme
-import androidx.compose.ui.graphics.Color
-import androidx.compose.material3.MaterialTheme
-
+import androidx.compose.ui.unit.dp
 class MainActivity : ComponentActivity() {
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        Log.d("CICLO", "onCreate")
+
+        val prefs = UserPreferences(this)
+
         setContent {
-            ProyectoPruebaTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
-            }
+            val vm: ReviewViewModel = viewModel(
+                factory = ReviewViewModelFactory(prefs)
+            )
+
+            val rating by vm.rating.collectAsState()
+            val comment by vm.comment.collectAsState()
+
+            ReviewScreen(vm, rating, comment)
         }
     }
+
+    override fun onStart() { super.onStart(); Log.d("CICLO", "onStart") }
+    override fun onResume() { super.onResume(); Log.d("CICLO", "onResume") }
+    override fun onPause() { super.onPause(); Log.d("CICLO", "onPause") }
+    override fun onStop() { super.onStop(); Log.d("CICLO", "onStop") }
+    override fun onDestroy() { super.onDestroy(); Log.d("CICLO", "onDestroy") }
 }
 
 @Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Bienvenido al curso 2026, $name",
-        color = Color.Blue,
-        style = MaterialTheme.typography.headlineMedium
-    )
-}
+fun ReviewScreen(vm: ReviewViewModel, rating: Float, comment: String) {
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    ProyectoPruebaTheme {
-        Greeting("Android")
+    // 🔙 Bloquear botón atrás
+    BackHandler(enabled = comment.isNotEmpty()) {
+        // no hace nada (bloquea salida)
+    }
+
+    Column(modifier = Modifier.padding(16.dp)) {
+
+        Text("Califica el producto")
+
+        Slider(
+            value = rating,
+            onValueChange = { vm.updateRating(it) },
+            valueRange = 0f..5f
+        )
+
+        Text("Rating: ${rating.toInt()}")
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        OutlinedTextField(
+            value = comment,
+            onValueChange = { vm.updateComment(it) },
+            label = { Text("Comentario") }
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Button(onClick = { vm.saveDraft() }) {
+            Text("Guardar borrador")
+        }
     }
 }
